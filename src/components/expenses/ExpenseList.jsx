@@ -1,6 +1,6 @@
 import ExpenseItem from './ExpenseItem'
 
-const ExpenseList = ({ expenses, onTogglePaid, onEdit, onDelete, isLoading, loadingToggleId }) => {
+const ExpenseList = ({ expenses, onTogglePaid, onEdit, onDelete, onClone, isLoading, loadingToggleId }) => {
   if (isLoading) {
     return (
       <div className="space-y-3">
@@ -28,6 +28,7 @@ const ExpenseList = ({ expenses, onTogglePaid, onEdit, onDelete, isLoading, load
           onTogglePaid={onTogglePaid}
           onEdit={onEdit}
           onDelete={onDelete}
+          onClone={onClone}
           loadingToggle={loadingToggleId === expense.id}
         />
       ))}

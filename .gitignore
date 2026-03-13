@@ -1,5 +1,19 @@
-# Logs
-logs
+# ─── Dependências ────────────────────────────────────────────────────────────
+node_modules/
+
+# ─── Build ───────────────────────────────────────────────────────────────────
+dist/
+dist-ssr/
+
+# ─── Ambiente e segredos (NUNCA commitar) ────────────────────────────────────
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+
+# ─── Logs ────────────────────────────────────────────────────────────────────
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,18 +21,26 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# ─── Sistema operacional ─────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
 
-# Editor directories and files
+# ─── IDEs e editores ─────────────────────────────────────────────────────────
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
+.idea/
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+CLAUDE.md
+
+# ─── PWA / Vite ──────────────────────────────────────────────────────────────
+dev-dist/
+sw.js
+workbox-*.js
+
+# ─── Misc ────────────────────────────────────────────────────────────────────
+*.local
+.cache/

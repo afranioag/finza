@@ -40,13 +40,37 @@ const AppLayout = () => {
 
       const existingRefs = new Set((existing || []).map((e) => e.fixed_ref_id))
 
+      const toDeactivate = []
+      const toUpdateInstallment = []
+
       const toInsert = fixedExpenses
         .filter((fe) => !existingRefs.has(fe.id))
+        .filter((fe) => {
+          const recType = fe.recurrence_type || 'indefinite'
+
+          // 'none': não replicar
+          if (recType === 'none') return false
+
+          // 'installment': verificar se já completou
+          if (recType === 'installment') {
+            if (fe.current_installment >= fe.total_installments) {
+              toDeactivate.push(fe.id)
+              return false
+            }
+            toUpdateInstallment.push(fe.id)
+          }
+
+          return true
+        })
         .map((fe) => {
           const dueDay = Math.min(
             fe.due_day,
             new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
           )
+          const recType = fe.recurrence_type || 'indefinite'
+          const installmentNumber = recType === 'installment'
+            ? (fe.current_installment || 0) + 1
+            : null
           return {
             user_id: user.id,
             description: fe.description,
@@ -56,12 +80,42 @@ const AppLayout = () => {
             type: 'fixed',
             is_paid: false,
             fixed_ref_id: fe.id,
+            installment_number: installmentNumber,
           }
         })
+
+      // Desativar despesas que atingiram o total de parcelas
+      if (toDeactivate.length > 0) {
+        await supabase
+          .from('fixed_expenses')
+          .update({ is_active: false })
+          .in('id', toDeactivate)
+          .eq('user_id', user.id)
+        queryClient.invalidateQueries({ queryKey: ['fixed_expenses'] })
+      }
 
       if (toInsert.length > 0) {
         await supabase.from('expenses').insert(toInsert)
         queryClient.invalidateQueries({ queryKey: ['expenses'] })
+      }
+
+      // Incrementar current_installment das despesas parceladas replicadas
+      for (const id of toUpdateInstallment) {
+        const fe = fixedExpenses.find((f) => f.id === id)
+        if (!fe) continue
+        const nextInstallment = (fe.current_installment || 0) + 1
+        const isLastInstallment = nextInstallment >= fe.total_installments
+        await supabase
+          .from('fixed_expenses')
+          .update({
+            current_installment: nextInstallment,
+            ...(isLastInstallment ? { is_active: false } : {}),
+          })
+          .eq('id', id)
+          .eq('user_id', user.id)
+      }
+      if (toUpdateInstallment.length > 0) {
+        queryClient.invalidateQueries({ queryKey: ['fixed_expenses'] })
       }
 
       localStorage.setItem(key, '1')

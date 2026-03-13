@@ -8,6 +8,7 @@ import AddExpense from './pages/AddExpense'
 import FixedExpenses from './pages/FixedExpenses'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import YearRenewalModal from './components/YearRenewalModal'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -45,6 +46,7 @@ const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <YearRenewalModal />
         <Routes>
           <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
           <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />

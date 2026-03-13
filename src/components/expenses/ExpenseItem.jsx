@@ -1,9 +1,9 @@
-import { Pencil, Trash2, Check } from 'lucide-react'
+import { Pencil, Trash2, Check, Copy } from 'lucide-react'
 import Badge from '../ui/Badge'
 import { formatCurrency, formatDate } from '../../lib/formatters'
 import { getCategoryByValue } from '../../utils/categories'
 
-const ExpenseItem = ({ expense, onTogglePaid, onEdit, onDelete, loadingToggle }) => {
+const ExpenseItem = ({ expense, onTogglePaid, onEdit, onDelete, onClone, loadingToggle }) => {
   const cat = getCategoryByValue(expense.category)
 
   return (
@@ -54,8 +54,15 @@ const ExpenseItem = ({ expense, onTogglePaid, onEdit, onDelete, loadingToggle })
           <Check className="w-3.5 h-3.5" />
         </button>
 
-        {/* Editar/Deletar (visível no hover) */}
+        {/* Clonar/Editar/Deletar (visível no hover) */}
         <div className="hidden group-hover:flex items-center gap-1">
+          <button
+            onClick={() => onClone(expense)}
+            className="p-1.5 hover:bg-primary-600 rounded-lg transition-colors text-gray-400 hover:text-gray-50"
+            title="Clonar"
+          >
+            <Copy className="w-3.5 h-3.5" />
+          </button>
           <button
             onClick={() => onEdit(expense)}
             className="p-1.5 hover:bg-primary-600 rounded-lg transition-colors text-gray-400 hover:text-gray-50"

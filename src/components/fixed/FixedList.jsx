@@ -1,6 +1,6 @@
 import FixedItem from './FixedItem'
 
-const FixedList = ({ expenses, onEdit, onDelete, onToggleActive, isLoading }) => {
+const FixedList = ({ expenses, onEdit, onDelete, onToggleActive, onClone, isLoading }) => {
   if (isLoading) {
     return (
       <div className="space-y-3">
@@ -28,6 +28,7 @@ const FixedList = ({ expenses, onEdit, onDelete, onToggleActive, isLoading }) =>
           onEdit={onEdit}
           onDelete={onDelete}
           onToggleActive={onToggleActive}
+          onClone={onClone}
         />
       ))}
     </div>

@@ -15,8 +15,10 @@ const Transactions = () => {
   const [month, setMonth] = useState(now.getMonth() + 1)
   const [filters, setFilters] = useState({ type: '', status: '', category: '' })
   const [editingExpense, setEditingExpense] = useState(null)
+  const [cloningExpense, setCloningExpense] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [loadingToggleId, setLoadingToggleId] = useState(null)
+  const [toastMsg, setToastMsg] = useState('')
 
   const { expenses, isLoading, togglePaid, deleteExpense } = useExpenses({ year, month })
 
@@ -45,6 +47,13 @@ const Transactions = () => {
 
   const handleEdit = (expense) => {
     setEditingExpense(expense)
+    setCloningExpense(null)
+    setShowForm(true)
+  }
+
+  const handleClone = (expense) => {
+    setCloningExpense(expense)
+    setEditingExpense(null)
     setShowForm(true)
   }
 
@@ -57,12 +66,28 @@ const Transactions = () => {
   const handleCloseForm = () => {
     setShowForm(false)
     setEditingExpense(null)
+    setCloningExpense(null)
+  }
+
+  const handleCloneSuccess = () => {
+    handleCloseForm()
+    setToastMsg('Despesa clonada com sucesso')
+    setTimeout(() => setToastMsg(''), 3000)
   }
 
   const monthLabel = formatMonthYear(new Date(year, month - 1))
+  const isCloning = !!cloningExpense
+  const modalTitle = editingExpense ? 'Editar despesa' : isCloning ? 'Clonar despesa' : 'Nova despesa'
 
   return (
     <div className="space-y-4">
+      {/* Toast */}
+      {toastMsg && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-success-500 text-white px-4 py-2 rounded-xl shadow-lg text-sm font-medium">
+          {toastMsg}
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-50">Transações</h1>
@@ -105,6 +130,7 @@ const Transactions = () => {
           onTogglePaid={handleTogglePaid}
           onEdit={handleEdit}
           onDelete={handleDelete}
+          onClone={handleClone}
           loadingToggleId={loadingToggleId}
         />
       </Card>
@@ -121,11 +147,12 @@ const Transactions = () => {
       <Modal
         isOpen={showForm}
         onClose={handleCloseForm}
-        title={editingExpense ? 'Editar despesa' : 'Nova despesa'}
+        title={modalTitle}
       >
         <ExpenseForm
-          expense={editingExpense}
-          onSuccess={handleCloseForm}
+          expense={editingExpense || cloningExpense}
+          isClone={isCloning}
+          onSuccess={isCloning ? handleCloneSuccess : handleCloseForm}
           defaultDate={`${year}-${String(month).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`}
         />
       </Modal>
