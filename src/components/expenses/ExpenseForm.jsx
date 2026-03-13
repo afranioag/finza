@@ -7,7 +7,6 @@ import Input from '../ui/Input'
 import Select from '../ui/Select'
 import { CATEGORIES } from '../../utils/categories'
 import useExpenses from '../../hooks/useExpenses'
-import useFixedExpenses from '../../hooks/useFixedExpenses'
 import { toISODate } from '../../lib/formatters'
 
 const schema = z.object({
@@ -19,7 +18,7 @@ const schema = z.object({
   is_paid: z.boolean(),
   due_day: z.coerce.number().int().min(1).max(31).optional(),
   recurrence_type: z.enum(['indefinite', 'installment', 'none']).optional(),
-  total_installments: z.coerce.number().int().min(2).optional(),
+  total_installments: z.coerce.number().int().min(2).optional().or(z.literal('')).or(z.undefined()),
 })
 
 const categoryOptions = CATEGORIES.map((c) => ({ value: c.value, label: c.label }))
@@ -35,7 +34,6 @@ const recurrenceOptions = [
 
 const ExpenseForm = ({ expense, onSuccess, defaultDate, isClone = false }) => {
   const { addExpense, updateExpense } = useExpenses()
-  const { createFixedExpense } = useFixedExpenses()
   const isEditing = !!expense && !isClone
 
   const { register, handleSubmit, watch, reset, formState: { errors, isSubmitting } } = useForm({
@@ -74,48 +72,18 @@ const ExpenseForm = ({ expense, onSuccess, defaultDate, isClone = false }) => {
   const recurrenceType = watch('recurrence_type')
 
   const onSubmit = async (data) => {
+    const payload = {
+      description: data.description,
+      amount: data.amount,
+      date: data.date,
+      category: data.category,
+      type: data.type,
+      is_paid: data.is_paid,
+    }
+
     if (isEditing) {
-      const payload = {
-        description: data.description,
-        amount: data.amount,
-        date: data.date,
-        category: data.category,
-        type: data.type,
-        is_paid: data.is_paid,
-      }
       await updateExpense.mutateAsync({ id: expense.id, ...payload })
-    } else if (data.type === 'fixed') {
-      // Criar template na fixed_expenses + despesa do mês atual
-      const fixedPayload = {
-        description: data.description,
-        amount: data.amount,
-        category: data.category,
-        due_day: data.due_day || new Date().getDate(),
-        is_active: true,
-        recurrence_type: data.recurrence_type || 'indefinite',
-        total_installments: data.recurrence_type === 'installment' ? data.total_installments : null,
-      }
-      const fixedExpense = await createFixedExpense.mutateAsync(fixedPayload)
-      // Criar despesa do mês atual imediatamente
-      await addExpense.mutateAsync({
-        description: data.description,
-        amount: data.amount,
-        date: data.date,
-        category: data.category,
-        type: 'fixed',
-        is_paid: data.is_paid,
-        fixed_ref_id: fixedExpense.id,
-        installment_number: data.recurrence_type === 'installment' ? 1 : null,
-      })
     } else {
-      const payload = {
-        description: data.description,
-        amount: data.amount,
-        date: data.date,
-        category: data.category,
-        type: data.type,
-        is_paid: data.is_paid,
-      }
       await addExpense.mutateAsync(payload)
     }
     onSuccess?.()
@@ -212,39 +180,39 @@ const ExpenseForm = ({ expense, onSuccess, defaultDate, isClone = false }) => {
             {...register('due_day')}
           />
 
-          {!isEditing && (
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">Recorrência</label>
-              <div className="flex rounded-lg overflow-hidden border border-primary-600">
-                {recurrenceOptions.map((opt) => (
-                  <label
-                    key={opt.value}
-                    className={`flex-1 text-center py-2 text-xs cursor-pointer transition-colors ${
-                      recurrenceType === opt.value
-                        ? 'bg-primary-500 text-white font-semibold'
-                        : 'bg-primary-700 text-gray-400 hover:text-gray-50'
-                    }`}
-                  >
-                    <input type="radio" value={opt.value} {...register('recurrence_type')} className="sr-only" />
-                    {opt.label}
-                  </label>
-                ))}
-              </div>
-
-              {recurrenceType === 'installment' && (
-                <div className="mt-3">
-                  <Input
-                    label="Total de parcelas"
-                    type="number"
-                    min={2}
-                    placeholder="Ex: 12"
-                    error={errors.total_installments?.message}
-                    {...register('total_installments')}
-                  />
-                </div>
-              )}
+          <div>
+            <label className="block text-sm font-medium text-gray-300 mb-1">Recorrência</label>
+            <div className="flex rounded-lg overflow-hidden border border-primary-600">
+              {recurrenceOptions.map((opt) => (
+                <label
+                  key={opt.value}
+                  className={`flex-1 text-center py-2 text-xs cursor-pointer transition-colors ${
+                    recurrenceType === opt.value
+                      ? 'bg-primary-500 text-white font-semibold'
+                      : 'bg-primary-700 text-gray-400 hover:text-gray-50'
+                  }`}
+                >
+                  <input type="radio" value={opt.value} {...register('recurrence_type')} className="sr-only" />
+                  {opt.label}
+                </label>
+              ))}
             </div>
-          )}
+            {recurrenceType === 'installment' && (
+              <div className="mt-3">
+                <Input
+                  label="Total de parcelas"
+                  type="number"
+                  min={2}
+                  placeholder="Ex: 12"
+                  error={errors.total_installments?.message}
+                  {...register('total_installments')}
+                />
+              </div>
+            )}
+            <p className="text-xs text-gray-500 mt-2">
+              Para ativar recorrência automática, cadastre em <span className="text-primary-400">Despesas Fixas</span>.
+            </p>
+          </div>
         </>
       )}
 
